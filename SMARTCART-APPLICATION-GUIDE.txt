@@ -1,0 +1,291 @@
+SMARTCART AI
+Application and Generative AI Guide
+===================================
+
+1. What this application is
+---------------------------
+
+SmartCart AI is a local quick-commerce shopping demo inspired by grocery
+delivery apps such as Zepto. It provides a product catalogue, customer
+accounts, a persistent shopping cart, checkout, order history, notifications,
+and two AI experiences:
+
+  - A text shopping assistant that recommends products from the catalogue.
+  - On-demand AI image generation for product photos and campaign artwork.
+
+The application demonstrates service boundaries and common microservice
+concepts, but it is not deployed as a collection of separate microservices.
+The services are JavaScript modules running together in one Node.js process.
+
+
+2. Technologies used
+--------------------
+
+  - Node.js: HTTP server, API routes, and service modules.
+  - HTML, CSS, and browser JavaScript: storefront and user interactions.
+  - SQLite via Node.js built-in node:sqlite: local persistent data storage.
+  - Ollama with Llama 3.2: local text generation.
+  - AI Horde with community Stable Diffusion workers: remote image generation.
+  - Unsplash: default catalogue product photos.
+  - JSON over HTTP: communication between the browser, app server, and AI
+    providers.
+
+The project requires Node.js 22.13 or newer. No database URL or database
+server is needed.
+
+
+3. How to start the application
+-------------------------------
+
+Open PowerShell in the project folder and run:
+
+  npm install
+  npm run dev
+
+The development launcher starts the Node.js server, applies any pending
+SQLite migrations, and attempts to open Microsoft Edge at:
+
+  http://localhost:3000
+
+If Edge does not open automatically, enter that address manually. Press
+Ctrl+C in the terminal to stop the development server. The database file is
+created at data\smartcart.sqlite.
+
+For AI text recommendations, install and start Ollama, then download the
+default model:
+
+  ollama pull llama3.2
+
+Image generation uses AI Horde over the internet and does not need a local
+GPU, ComfyUI, or an API key. Its free volunteer-worker queue can be slow or
+temporarily unavailable.
+
+
+4. Deploying to an existing Azure VM
+---------------------------------
+
+Use an existing Ubuntu 22.04/24.04 VM with public SSH access, a public DNS
+hostname pointing to its IP, and an Azure Network Security Group that allows
+HTTP/HTTPS and SSH from trusted networks. Run this from PowerShell in the
+project directory:
+
+  .\setup-existing-azure-vm.ps1
+
+Enter the VM host, Ubuntu administrator username, DNS hostname, and
+certificate email. OpenSSH prompts for the existing VM password; the setup
+script never reads or saves it. sudo may ask for the password again. The
+script creates a dedicated Ed25519 deployment key outside the project
+directory and configures Ollama with Llama 3.2, Node.js, Nginx, HTTPS, and a
+key-only smartcart-deploy account for GitHub Actions.
+When ssh-keygen prompts for a passphrase, press Enter twice to leave it empty
+for automated GitHub Actions use.
+The DNS name must resolve to the VM, and ports 80 and 443 must be reachable
+for the HTTPS certificate. Ollama is not exposed to the internet.
+
+Automatic deployment after a GitHub push:
+  The workflow .github/workflows/deploy-azure-vm.yml deploys on pushes to
+  main. Add these repository variables under Settings > Secrets and variables
+  > Actions > Variables:
+    AZURE_VM_HOST   VM hostname used for SSH, without https://
+    AZURE_VM_USER   smartcart-deploy
+
+  Add these repository secrets under Settings > Secrets and variables >
+  Actions > Secrets:
+    AZURE_VM_SSH_KEY        Complete private key at
+                            %USERPROFILE%\.ssh\smartcart_github_deploy
+    AZURE_VM_KNOWN_HOSTS    Verified known_hosts line for the VM hostname
+
+  Get the VM SSH host fingerprint from the Azure portal/VM console:
+    sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+  Compare it with ssh-keyscan -H <vm-host> before trusting the known_hosts
+  line. Never commit private keys or VM passwords, and do not put them in
+  .env. The smartcart-deploy key can run only the root-owned, restricted
+  deployment command. Protect the GitHub main branch and deployment workflow. The VM's
+  Network Security Group must allow SSH from GitHub Actions runners; their IP
+  ranges change, so avoid exposing SSH to everyone.
+
+  Each push packages the app, deploys it over SSH, restarts the service, and
+  checks /api/catalog. Failed health checks restore the previous app files.
+  The SQLite database stays at /var/lib/smartcart/smartcart.sqlite and is not
+  replaced by deployments. VM creation and initial bootstrap are manual.
+
+The VM runs Ollama locally at http://127.0.0.1:11434. AI Horde image
+generation still uses the internet and may queue. VMs and disks incur Azure
+charges. Back up the SQLite database before deleting or rebuilding the VM.
+This is a single-VM educational prototype; payment is mocked and order events
+are not durable.
+
+
+5. What happens when someone uses the app
+-----------------------------------------
+
+Storefront:
+  The browser loads the page and requests the catalogue from the Node server.
+  Catalogue data is maintained by the catalog service. Product cards display
+  Unsplash photos by default.
+
+Account:
+  A customer can register or sign in. The server validates the account
+  details, stores a salted password hash (not the plain-text password), and
+  creates a random session token. The browser receives the token in an
+  HttpOnly, SameSite cookie; the database stores a hash of the token.
+
+Cart:
+  Cart actions are sent to the server API. The cart service stores each
+  customer's product IDs and quantities in SQLite. Prices and totals are
+  computed using the catalogue data.
+
+Checkout:
+  The order service saves an order and its item/price snapshot in a SQLite
+  transaction, creates a mock payment record, and clears the cart. The server
+  returns the new order while its payment status may still be "processing".
+  An in-process order.created event triggers the mock payment service. It
+  marks the payment as paid, then the notification service saves an order
+  update for the customer.
+
+  This is a demonstration only. No real payment provider is contacted, and
+  the app does not collect card numbers or CVVs.
+
+Order history and notifications:
+  These records are read from SQLite and scoped to the signed-in customer.
+  Signing out removes the server-side session and clears the browser cookie.
+
+
+6. How the text GenAI feature works
+-----------------------------------
+
+The shopping assistant uses Ollama, which runs the Llama 3.2 language model
+on the local computer. The basic request flow is:
+
+  1. The customer types a natural-language request, for example:
+     "Suggest healthy breakfast items under 500 rupees."
+  2. The browser sends the text to the app's /api/ai/search endpoint.
+  3. The Node server sends Ollama the request plus a compact list of available
+     catalogue products, including product IDs, names, details, prices, and
+     categories.
+  4. Ollama formats its response as JSON containing a short answer and
+     recommended product IDs.
+  5. The server checks that every returned product ID exists in the catalogue
+     and limits recommendations to four products.
+  6. The browser displays the answer and matching product cards.
+
+What the language model does:
+  Llama 3.2 is a Large Language Model (LLM), a neural network trained to
+  predict and generate sequences of text. At a high level, the model converts
+  text into tokens (pieces of words), processes those tokens using Transformer
+  layers and attention, and predicts likely next tokens based on the input
+  context. It generates an answer one token at a time.
+
+In this app, the supplied catalogue and customer request form the model's
+context. The model uses that context to choose relevant products and express
+the recommendation in natural language. The application validates product
+IDs after generation because model output should not be treated as trusted
+catalogue data.
+
+Important accuracy note:
+  This implementation sends the catalogue directly as text in the prompt. It
+  does not currently create embeddings, use a vector database, or implement a
+  separate Retrieval-Augmented Generation (RAG) pipeline. Semantic matching
+  is provided by the LLM's understanding of the request and supplied product
+  descriptions, not by a dedicated embedding search system.
+
+Because Ollama runs locally by default, the text prompt and catalogue are
+sent to the local Ollama service on the same computer, not to a hosted LLM
+provider. The model needs to be installed and Ollama must be running for
+recommendations to work.
+
+
+7. How AI image generation works
+---------------------------------
+
+Catalogue images and generated images are different:
+
+  - Normal product cards use ready-made Unsplash food photographs.
+  - Selecting "AI photo" for a product, or submitting a prompt in the image
+    studio, requests a newly generated image from AI Horde.
+
+Image request flow:
+
+  1. The browser sends the product description or custom prompt to the app's
+     /api/ai/images endpoint.
+  2. The Node server adds instructions for realistic grocery photography,
+     along with restrictions such as no text, logos, or watermarks.
+  3. The server submits an asynchronous generation request to AI Horde for a
+     Stable Diffusion worker. The request asks for one 512-by-512 image.
+  4. AI Horde places the job in its queue. A volunteer worker runs an image
+     model and the app checks the job status while waiting.
+  5. When complete, the server retrieves the image and returns it to the
+     browser, which displays it.
+
+How diffusion image generation works, conceptually:
+  A diffusion model learns patterns in images during training. To generate an
+  image, it starts with random noise and repeatedly denoises it. At each step,
+  the text prompt guides the model toward image features that fit the words.
+  After many steps, the remaining noise becomes a new image. The prompt guides
+  the result but does not guarantee exact product packaging, text, or details.
+
+The AI Horde service and worker receive the image prompt. Anonymous AI Horde
+requests may share generated images to improve its dataset. Do not put
+personal or sensitive information in image prompts. Free workers may be
+unavailable, and generation can take several minutes. The Unsplash default
+photos remain available when image generation is down.
+
+
+8. Architecture and data boundaries
+-----------------------------------
+
+The app's modules have separate responsibilities:
+
+  - catalog: product catalogue
+  - auth: registration, login, and sessions
+  - cart: customer cart
+  - orders: order creation and history
+  - payments: simulated payment authorization
+  - notifications: saved order updates
+  - ollama: text recommendations
+  - aihorde: generated images
+  - server: HTTP API gateway and static page delivery
+
+The browser sends API requests to one Node.js HTTP server. The server routes
+each request to the relevant module. This resembles an API gateway and
+bounded service capabilities.
+
+SQLite stores accounts, sessions, carts, orders, payment records, and
+notifications in one local database file. Although the code separates
+responsibilities by module, this demo does not give every service its own
+database. The order event is also an in-process event, not a durable message
+queue. If the server stops during processing, that event is not persisted for
+later delivery.
+
+A production microservices system would normally deploy services
+independently, give each service its own data store, use a durable message
+broker for asynchronous events, and add production-grade payment processing,
+monitoring, rate limits, privacy controls, and recovery mechanisms.
+
+
+9. Troubleshooting
+------------------
+
+Text recommendations are unavailable:
+  - Make sure Ollama is installed and running.
+  - Run "ollama pull llama3.2".
+  - Check that the local Ollama service is reachable at
+    http://127.0.0.1:11434.
+
+Image generation is waiting or fails:
+  - Check the internet connection.
+  - Allow time for the free AI Horde queue.
+  - Try again later if no volunteer workers are available.
+  - Do not confuse the Unsplash default photo with an AI-generated image.
+
+Port 3000 is already occupied:
+  - The development launcher may recognize and reuse a SmartCart server
+    already running on that port.
+  - If another application owns the port, stop that application or choose a
+    different port by setting the PORT environment variable before starting
+    the app.
+
+Database:
+  - The default database is data\smartcart.sqlite.
+  - The app creates this file and applies migrations on startup.
+  - No external database service or connection URL is required.

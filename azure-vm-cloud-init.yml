@@ -1,0 +1,17 @@
+#cloud-config
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - nginx
+  - certbot
+  - python3-certbot-nginx
+  - unzip
+runcmd:
+  - [bash, -lc, "curl -fsSL https://deb.nodesource.com/setup_22.x | bash -"]
+  - [apt-get, install, -y, nodejs]
+  - [bash, -lc, "curl -fsSL https://ollama.com/install.sh | sh"]
+  - [systemctl, enable, --now, ollama]
+  - [bash, -lc, "ollama pull llama3.2"]
+  - [useradd, --system, --home-dir, /opt/smartcart, --shell, /usr/sbin/nologin, smartcart]
+  - [install, -d, -o, smartcart, -g, smartcart, /opt/smartcart, /var/lib/smartcart]

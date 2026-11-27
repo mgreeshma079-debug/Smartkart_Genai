@@ -1,0 +1,13 @@
+{
+  "name": "smartcart-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SmartCart AI quick-commerce microservices demo",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "node dev.js",
+    "start": "node server.js"
+  }
+}

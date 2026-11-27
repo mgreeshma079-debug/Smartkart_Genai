@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f2">
+    <title>SmartCart AI — good things, in a little hurry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="announcement"><span class="spark">✳</span> Fresh groceries, at your door in <strong>10 minutes</strong><span class="announcement-dot"></span><button class="text-button" id="howItWorks">How it works</button></div>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="SmartCart home">
+        <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+        <span class="brand-name">smartcart<span>ai</span></span>
+      </a>
+      <button class="location-button" id="locationButton"><span class="pin">⌖</span><span><small>Delivering to</small><strong>Indiranagar, Bengaluru <i>⌄</i></strong></span></button>
+      <label class="search-wrap"><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="Search for fruits, snacks, anything..." autocomplete="off"><kbd>⌘ K</kbd></label>
+      <div class="header-actions">
+        <button class="icon-button notification-button" id="notificationButton" aria-label="Notifications"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-dot" id="notificationDot"></span></button>
+        <button class="profile-button" id="profileButton" aria-label="Sign in or view your account">↗</button>
+        <button class="cart-button" id="openCart"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 8H6M10 21h.01M18 21h.01"/></svg><b>My basket</b><i id="headerCartCount">0</i></button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero shell">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="live-dot"></span> YOUR NEIGHBOURHOOD, DELIVERED</div>
+          <h1>Good things,<br>in a little <em>hurry.</em></h1>
+          <p>Everyday favourites and little surprises, picked fresh and at your door in about 10 minutes.</p>
+          <div class="hero-actions"><button class="primary-button" id="shopFresh">Shop the good stuff <span>↗</span></button><button class="ai-link" id="openAi"><span class="ai-star">✳</span> Ask SmartCart AI</button></div>
+          <div class="hero-proof"><span class="avatars"><i>👩🏽</i><i>👨🏻</i><i>👩🏾</i></span><span>Loved by <strong>12k+</strong> happy neighbours</span><span class="proof-rating">★ 4.9</span></div>
+        </div>
+        <div class="hero-art" aria-label="Illustration of a grocery bag and fresh food">
+          <div class="art-sun"></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+          <div class="floating-note note-top"><span>✦</span> Picked just for you</div>
+          <div class="grocery-bag"><div class="bag-handle"></div><div class="bag-front"><span class="bag-logo">s<span>✳</span></span><small>GOOD FOOD<br>GOOD MOOD</small></div></div>
+          <div class="art-food food-avocado">🥑</div><div class="art-food food-orange">🍊</div><div class="art-food food-leaf">🌿</div><div class="art-food food-berry">🫐</div>
+          <div class="floating-note note-bottom"><span class="tiny-bike">↗</span> At your door in <strong>10 min</strong></div>
+          <div class="hero-sticker">FRESH<br>EVERY<br>DAY</div>
+        </div>
+        <div class="hero-scroll"><span></span> GOOD FOOD IS JUST A SCROLL AWAY</div>
+      </section>
+
+      <section class="category-section shell" id="categories">
+        <div class="section-heading"><div><div class="eyebrow">THE GOOD STUFF</div><h2>A little bit of <em>everything.</em></h2></div><button class="quiet-link" id="viewAll">View all <span>↗</span></button></div>
+        <div class="category-list" id="categoryList">
+          <button class="category-chip active" data-category="All"><span class="category-emoji">✳</span><span>Everything</span></button>
+          <button class="category-chip" data-category="Fresh picks"><span class="category-emoji">🥑</span><span>Fresh picks</span></button>
+          <button class="category-chip" data-category="Dairy & eggs"><span class="category-emoji">🥛</span><span>Dairy & eggs</span></button>
+          <button class="category-chip" data-category="Bakery"><span class="category-emoji">🥐</span><span>Bakery</span></button>
+          <button class="category-chip" data-category="Snacks"><span class="category-emoji">🍪</span><span>Snacks & more</span></button>
+          <button class="category-chip" data-category="Pantry"><span class="category-emoji">🍯</span><span>Pantry</span></button>
+        </div>
+      </section>
+
+      <section class="products-section shell" id="productsSection">
+        <div class="section-heading product-heading"><div><div class="eyebrow">GOOD PICKS, RIGHT NOW</div><h2 id="productTitle">Neighbourhood <em>favourites.</em></h2></div><span class="product-count" id="productCount"></span></div>
+        <div class="product-grid" id="productGrid"><div class="loading-state">Picking the freshest things for you…</div></div>
+      </section>
+
+      <section class="ai-banner shell">
+        <div class="ai-banner-text"><div class="eyebrow light-eyebrow"><span>✳</span> A LITTLE HELP FROM AI</div><h2>Not sure what<br>you're craving?</h2><p>Tell us what's on your mind. We'll find the good stuff for you.</p><button class="banner-button" id="bannerAskAi">Ask SmartCart AI <span>↗</span></button></div>
+        <div class="ai-suggestions">
+          <div class="suggestion-label">TRY ASKING</div>
+          <button class="suggestion-prompt" data-prompt="Healthy breakfast picks under ₹300"><span>🥣</span> “Healthy breakfast under ₹300” <i>↗</i></button>
+          <button class="suggestion-prompt" data-prompt="Show me fresh fruit"><span>🍓</span> “Something fresh and fruity” <i>↗</i></button>
+          <button class="suggestion-prompt" data-prompt="High protein snacks"><span>💪</span> “High protein snacks” <i>↗</i></button>
+          <div class="ai-disclaimer">Ask in plain language. Product suggestions come from your local text model.</div>
+        </div>
+        <div class="banner-orb orb-a"></div><div class="banner-orb orb-b"></div>
+      </section>
+
+      <section class="image-studio shell" id="imageStudio">
+        <div class="studio-copy">
+          <div class="eyebrow"><span class="ai-star">✳</span> YOUR LITTLE CAMPAIGN STUDIO</div>
+          <h2>Dream it up.<br><em>See it come to life.</em></h2>
+          <p>Describe a grocery product or campaign and free AI Horde workers will create an original photorealistic image you can download.</p>
+          <form class="studio-form" id="imageForm">
+            <label for="imagePrompt">YOUR CAMPAIGN IDEA</label>
+            <textarea id="imagePrompt" maxlength="500" rows="2" placeholder="e.g. A sunny morning with fresh oranges" required></textarea>
+            <div class="studio-form-bottom"><span id="imageCharCount">0 / 500</span><button class="primary-button" type="submit" id="generateImage">Make campaign art <span>✦</span></button></div>
+          </form>
+          <div class="studio-disclaimer" id="imageModelStatus" aria-live="polite"><span>✧</span> Checking AI Horde availability…</div>
+          <div class="studio-disclaimer">Product cards use real Unsplash photos. Choose “AI photo” to create a photorealistic version. Prompts go to AI Horde workers; anonymous images may be shared to improve its dataset. Don’t include private information.</div>
+        </div>
+        <div class="studio-preview" id="studioPreview" aria-live="polite">
+          <div class="preview-placeholder"><span>✳</span><strong>Your next big idea<br>starts with a little prompt.</strong><small>Try “Fresh avocados for a feel-good lunch”</small></div>
+        </div>
+      </section>
+
+      <section class="promise-row shell">
+        <div><span class="promise-icon">⌁</span><span><strong>Fresh from nearby</strong><small>Picked with a little extra care</small></span></div>
+        <div><span class="promise-icon">◷</span><span><strong>There in 10 minutes</strong><small>Because good things shouldn't wait</small></span></div>
+        <div><span class="promise-icon">♡</span><span><strong>Always good value</strong><small>Lovely things, lovely prices</small></span></div>
+      </section>
+    </main>
+
+    <footer><a class="brand footer-brand" href="#"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span class="brand-name">smartcart<span>ai</span></span></a><span>Good food, good mood. Made for your neighbourhood.</span><button id="architectureLink">A peek under the hood <span>↗</span></button></footer>
+
+    <div class="scrim" id="scrim"></div>
+    <aside class="cart-drawer" id="cartDrawer" aria-label="Your basket" aria-hidden="true">
+      <div class="drawer-header"><div><div class="eyebrow">YOUR GOOD STUFF</div><h2>Your basket <span id="drawerCartCount">(0)</span></h2></div><button class="close-button" data-close aria-label="Close basket">×</button></div>
+      <div class="delivery-progress"><div class="progress-label"><span id="deliveryMessage">Add a little more for free delivery</span><strong id="deliveryGap">₹299</strong></div><div class="progress-track"><span id="deliveryProgress"></span></div></div>
+      <div class="cart-items" id="cartItems"><div class="empty-cart"><span>🧺</span><strong>Your basket's looking a little light.</strong><p>Let's add something lovely.</p><button class="primary-button" data-close>Explore the good stuff ↗</button></div></div>
+      <div class="cart-summary" id="cartSummary"><div><span>Subtotal</span><strong id="cartSubtotal">₹0</strong></div><div><span>Delivery</span><strong id="cartDelivery">₹0</strong></div><div class="summary-total"><span>Total</span><strong id="cartTotal">₹0</strong></div><button class="primary-button checkout-button" id="checkoutButton">Continue to checkout <span>↗</span></button><small>🔒 Mock payment only · No card details collected</small></div>
+    </aside>
+
+    <section class="modal-panel account-modal" id="accountModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+      <div class="modal-heading"><div><div class="eyebrow">YOUR SMARTCART ACCOUNT</div><h2 id="accountTitle">Good to <em>see you.</em></h2><p id="accountDescription">Sign in or create an account to save your basket and orders.</p></div><button class="close-button" data-close aria-label="Close account">×</button></div>
+      <div id="authPanel">
+        <div class="auth-tabs"><button type="button" class="auth-tab active" data-auth-mode="login">Sign in</button><button type="button" class="auth-tab" data-auth-mode="register">Create account</button></div>
+        <form class="auth-form" id="authForm">
+          <label id="nameField" hidden for="authName">Your name<input id="authName" name="name" type="text" maxlength="80" autocomplete="name"></label>
+          <label for="authEmail">Email address<input id="authEmail" name="email" type="email" maxlength="254" autocomplete="email" required></label>
+          <label for="authPassword">Password<input id="authPassword" name="password" type="password" minlength="12" maxlength="128" autocomplete="current-password" required><small id="passwordHint">Use your account password.</small></label>
+          <p class="auth-error" id="authError" aria-live="polite"></p>
+          <button class="primary-button auth-submit" id="authSubmit" type="submit">Sign in <span>↗</span></button>
+        </form>
+      </div>
+      <div class="account-panel" id="accountPanel" hidden>
+        <p class="account-email" id="accountEmail"></p>
+        <div class="account-orders-heading"><strong>Your orders</strong><span>Saved to your account</span></div>
+        <div class="order-history" id="orderHistory"><p>Loading your orders…</p></div>
+        <button class="quiet-link account-signout" id="logoutButton">Sign out <span>↗</span></button>
+      </div>
+    </section>
+
+    <section class="modal-panel ai-modal" id="aiModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+      <div class="modal-heading"><div><div class="eyebrow"><span class="ai-star">✳</span> YOUR SHOPPING SIDEKICK</div><h2 id="aiModalTitle">Ask <em>SmartCart AI.</em></h2><p>Tell us what you're looking for, just like you'd ask a friend.</p></div><button class="close-button" data-close aria-label="Close AI assistant">×</button></div>
+      <div class="ai-chat" id="aiChat"><div class="chat-welcome"><span class="chat-spark">✳</span><p>Hey! I'm your shopping sidekick. What sounds good today?</p></div></div>
+      <form class="ai-form" id="aiForm"><input id="aiPrompt" type="text" maxlength="500" placeholder="e.g. Healthy breakfast under ₹300" autocomplete="off" required><button type="submit" aria-label="Send prompt">↑</button></form>
+      <div class="modal-footnote" id="textModelStatus" aria-live="polite"><span>✧</span> Checking local Ollama text model…</div>
+      <button class="learn-link" id="learnAi">How does the AI work? <span>↗</span></button>
+    </section>
+
+    <section class="modal-panel info-modal" id="infoModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <div class="modal-heading"><div><div class="eyebrow">A LITTLE BEHIND THE MAGIC</div><h2 id="infoTitle">How SmartCart <em>AI thinks.</em></h2><p>From your words to a basket of better ideas.</p></div><button class="close-button" data-close aria-label="Close information">×</button></div>
+      <div class="ai-pipeline">
+        <div class="pipeline-step"><span class="step-number">01</span><span class="pipeline-icon">💬</span><div><strong>You say what you need</strong><p>“A healthy breakfast under ₹300.” Your words are received as a prompt.</p></div></div>
+        <div class="pipeline-connector">↓</div>
+        <div class="pipeline-step"><span class="step-number">02</span><span class="pipeline-icon">🧠</span><div><strong>Ollama runs a local language model</strong><p>SmartCart sends your request and available products to Llama 3.2 locally. The model reads the prompt and product context.</p></div></div>
+        <div class="pipeline-connector">↓</div>
+        <div class="pipeline-step"><span class="step-number">03</span><span class="pipeline-icon">✨</span><div><strong>AI puts together a helpful answer</strong><p>An LLM uses your request and product context to explain suggestions. Guardrails keep results grounded in available stock.</p></div></div>
+        <div class="demo-note"><strong>Transformer · text</strong><span>Llama is a Transformer model: text is tokenized, self-attention weighs relationships between tokens, and the model generates a response token by token using the catalogue context.</span></div>
+        <div class="model-notes"><div><strong>Local text · Ollama + Llama 3.2</strong><span>Ollama serves the Llama 3.2 model on this computer. The app asks it for grounded suggestions and validates product IDs against the catalogue.</span></div><div><strong>Community image generation · AI Horde</strong><span>Your prompt is sent over the internet to volunteer-run image workers. A Stable Diffusion worker starts from random noise and repeatedly denoises it while guided by your text.</span></div></div>
+        <div class="demo-note image-model-note"><strong>Free queue · no image API key</strong><span>AI Horde needs internet, and free worker availability can make image generation slow. Prompts are sent to the service and an assigned volunteer worker. Anonymous requests may have their generated images shared to improve the dataset; don't submit private information.</span></div>
+      </div>
+      <button class="quiet-link" id="showArchitecture">See how the services fit together <span>↗</span></button>
+    </section>
+
+    <section class="modal-panel architecture-modal" id="architectureModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="architectureTitle">
+      <div class="modal-heading"><div><div class="eyebrow">A PEEK UNDER THE HOOD</div><h2 id="architectureTitle">Small services.<br><em>One good experience.</em></h2><p>Each service owns one job and its own data boundary.</p></div><button class="close-button" data-close aria-label="Close architecture">×</button></div>
+      <div class="service-map">
+        <div class="gateway-box"><span>↗</span><div><strong>API Gateway</strong><small>Single entry point · secure customer sessions</small></div></div>
+        <div class="service-branches"><div class="service-card"><span>🛍️</span><strong>Catalog</strong><small>Products & prices</small></div><div class="service-card"><span>🧺</span><strong>Cart</strong><small>Basket state</small></div><div class="service-card"><span>✨</span><strong>AI Search</strong><small>Ollama · Llama 3.2</small></div><div class="service-card"><span>🎨</span><strong>Image Gen</strong><small>AI Horde · Stable Diffusion</small></div><div class="service-card"><span>📦</span><strong>Orders</strong><small>Order lifecycle</small></div><div class="service-card"><span>💳</span><strong>Payments</strong><small>Mock authorization</small></div><div class="service-card"><span>🔔</span><strong>Notify</strong><small>Order updates</small></div></div>
+        <div class="event-flow"><span class="flow-line"></span><div><strong>order.created</strong><small>async event → payment → notification</small></div><span class="flow-arrow">↗</span></div>
+      </div>
+      <div class="architecture-notes"><span><strong>DDD boundaries</strong> one business capability per service</span><span><strong>Eventual consistency</strong> checkout confirms before async payment completes</span><span><strong>Prototype note</strong> modules share one Node process; customer accounts, carts, orders, mock payments, and notifications use a local SQLite database. Production still needs separate deployments and a durable broker.</span></div>
+    </section>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>
