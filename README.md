@@ -20,30 +20,21 @@ npm run dev
 
 On first run, SmartCart creates `data\smartcart.sqlite` and applies its SQL migrations automatically. This file keeps accounts, baskets, and orders between runs. The folder is excluded from source control. The dev command opens Microsoft Edge at [http://localhost:3000](http://localhost:3000); if it does not open automatically, paste that URL into Edge. Press **Ctrl+C** to stop the server. `npm start` starts the server without opening a browser.
 
-## Deploy to an existing Azure VM
+## Deploy to your existing Azure VM
 
-The setup installs Node.js 22 and Ollama with Llama 3.2 and leaves SQLite data at `/var/lib/smartcart/smartcart.sqlite`. Image generation continues to use AI Horde over the internet.
+Use an Ubuntu VM. In Azure, add inbound TCP port `3000` for browser access and TCP port `22` from **My IP** for SSH. Do not expose SSH to everyone.
 
-1. In Azure portal, open **Virtual machines > your VM > Networking > Network settings > Create port rule > Inbound port rule**. Add:
-   - TCP `3000`, source `Any` (or your IP for private testing), destination `Any`, action `Allow`. This allows browser access to the demo.
-   - TCP `22`, source **My IP** (or your public IP `/32`), destination `Any`, action `Allow`. This is for setup/deployment from your PC. Do **not** open SSH to `Any`.
-2. From PowerShell in the project folder, run:
+From PowerShell in the project folder, run:
 
-   ```powershell
-   .\setup-existing-azure-vm.ps1
-   ```
+```powershell
+.\deploy-azure-vm.ps1
+```
 
-3. Enter the VM hostname/IP and Ubuntu administrator SSH username. OpenSSH prompts for the VM password during first-time setup; it is not saved. `sudo` may prompt for it again. When `ssh-keygen` prompts for a passphrase, press Enter twice. The generated key stays outside the project. A separate `smartcart-deploy` account is created for deployment.
+Enter the VM's public IP or DNS name and Ubuntu username. SSH prompts for your VM password; the script does not save it. The script installs Node.js 22 if needed, uploads the app, and starts it as a service. Open `http://<VM-public-IP>:3000`.
 
-4. After pushing code to GitHub, deploy from your PC:
+The app's data is stored on the VM at `/var/lib/smartcart/smartcart.sqlite`. Image generation uses AI Horde. Text recommendations need Ollama installed and running on the VM.
 
-   ```powershell
-   .\deploy-existing-azure-vm.ps1
-   ```
-
-   Enter the VM address when prompted. The script packages the current files, uploads over SSH, restarts the service, and verifies `/api/catalog`. GitHub Actions validates JavaScript syntax; deployment is run manually from your PC to avoid opening SSH to GitHub's changing runner IP ranges.
-
-The app listens directly on port 3000. Browse to `http://<VM-public-IP>:3000`. `.env`, VM passwords, and SSH private keys are never committed. The generated private key stays in `%USERPROFILE%\.ssh`.
+**Demo warning:** port 3000 uses plain HTTP, not HTTPS. Do not enter real passwords, payment information, or other sensitive customer data.
 
 **Demo warning:** direct port 3000 uses plain HTTP, not HTTPS. Do not enter real passwords, payment information, or other sensitive customer data. For production, put the app behind HTTPS with a domain and TLS certificate.
 
