@@ -64,56 +64,41 @@ temporarily unavailable.
 4. Deploying to an existing Azure VM
 ---------------------------------
 
-Use an existing Ubuntu 22.04/24.04 VM with public SSH access, a public DNS
-hostname pointing to its IP, and an Azure Network Security Group that allows
-HTTP/HTTPS and SSH from trusted networks. Run this from PowerShell in the
-project directory:
+Use an existing Ubuntu 22.04/24.04 VM with public SSH access. Run this from
+PowerShell in the project directory:
 
   .\setup-existing-azure-vm.ps1
 
-Enter the VM host, Ubuntu administrator username, DNS hostname, and
-certificate email. OpenSSH prompts for the existing VM password; the setup
-script never reads or saves it. sudo may ask for the password again. The
-script creates a dedicated Ed25519 deployment key outside the project
-directory and configures Ollama with Llama 3.2, Node.js, Nginx, HTTPS, and a
-key-only smartcart-deploy account for GitHub Actions.
-When ssh-keygen prompts for a passphrase, press Enter twice to leave it empty
-for automated GitHub Actions use.
-The DNS name must resolve to the VM, and ports 80 and 443 must be reachable
-for the HTTPS certificate. Ollama is not exposed to the internet.
+Enter the VM host and Ubuntu administrator username. OpenSSH prompts for the
+VM password; the setup script does not read or save it. sudo may ask again.
+When ssh-keygen prompts for a passphrase, press Enter twice. The script
+creates a deployment key outside the project, installs Node.js and Ollama
+with Llama 3.2, and configures a restricted smartcart-deploy account.
 
-Automatic deployment after a GitHub push:
-  The workflow .github/workflows/deploy-azure-vm.yml deploys on pushes to
-  main. Add these repository variables under Settings > Secrets and variables
-  > Actions > Variables:
-    AZURE_VM_HOST   VM hostname used for SSH, without https://
-    AZURE_VM_USER   smartcart-deploy
+In the Azure portal, open the VM > Networking > Network settings > Create
+port rule > Inbound port rule. Create:
+  1. TCP port 3000, source Any (or your IP), destination Any, action Allow.
+     This exposes the demo app at http://<VM-public-IP>:3000.
+  2. TCP port 22, source My IP (or your public IP/32), destination Any,
+     action Allow. This is for SSH setup and deployments from your computer.
+Do NOT expose SSH port 22 to Any.
 
-  Add these repository secrets under Settings > Secrets and variables >
-  Actions > Secrets:
-    AZURE_VM_SSH_KEY        Complete private key at
-                            %USERPROFILE%\.ssh\smartcart_github_deploy
-    AZURE_VM_KNOWN_HOSTS    Verified known_hosts line for the VM hostname
+After pushing code to GitHub, deploy from your PC:
+  git add .
+  git commit -m "Describe your change"
+  git push origin main
+  .\deploy-existing-azure-vm.ps1
 
-  Get the VM SSH host fingerprint from the Azure portal/VM console:
-    sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
-  Compare it with ssh-keyscan -H <vm-host> before trusting the known_hosts
-  line. Never commit private keys or VM passwords, and do not put them in
-  .env. The smartcart-deploy key can run only the root-owned, restricted
-  deployment command. Protect the GitHub main branch and deployment workflow. The VM's
-  Network Security Group must allow SSH from GitHub Actions runners; their IP
-  ranges change, so avoid exposing SSH to everyone.
+The deploy command packages the working tree, copies files over SSH, restarts
+the app, and checks its health. GitHub Actions runs syntax validation only;
+it does not connect to the VM. Do not commit .env files, passwords, or private
+SSH keys.
 
-  Each push packages the app, deploys it over SSH, restarts the service, and
-  checks /api/catalog. Failed health checks restore the previous app files.
-  The SQLite database stays at /var/lib/smartcart/smartcart.sqlite and is not
-  replaced by deployments. VM creation and initial bootstrap are manual.
-
-The VM runs Ollama locally at http://127.0.0.1:11434. AI Horde image
-generation still uses the internet and may queue. VMs and disks incur Azure
-charges. Back up the SQLite database before deleting or rebuilding the VM.
-This is a single-VM educational prototype; payment is mocked and order events
-are not durable.
+WARNING: port 3000 is plain HTTP. Do not enter real passwords, payment
+information, or other private data. For production, configure a domain and
+HTTPS/TLS before using accounts. Ollama runs locally at
+http://127.0.0.1:11434; AI Horde image generation uses the internet and may
+queue. VM and disk resources incur Azure charges.
 
 
 5. What happens when someone uses the app

@@ -16,16 +16,6 @@ if ($adminUser -notmatch "^[a-z_][a-z0-9_-]*\$?$") {
   throw "Enter a valid Linux username."
 }
 
-$domain = Read-Host "Public DNS hostname pointing to this VM (for HTTPS)"
-if ($domain -notmatch "^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$") {
-  throw "Enter a public DNS hostname that points to the VM's public IP."
-}
-
-$certificateEmail = Read-Host "Email for HTTPS certificate registration"
-if ($certificateEmail -notmatch "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$") {
-  throw "Enter a valid email address."
-}
-
 $keyName = Read-Host "Local deployment key filename [smartcart_github_deploy]"
 if ([string]::IsNullOrWhiteSpace($keyName)) { $keyName = "smartcart_github_deploy" }
 if ($keyName -notmatch "^[A-Za-z0-9_-]{1,60}$") { throw "Use only letters, digits, underscores, and hyphens in the key name." }
@@ -49,7 +39,7 @@ $tempDirectory = Join-Path ([System.IO.Path]::GetTempPath()) "smartcart-vm-setup
 New-Item -ItemType Directory -Path $tempDirectory -Force | Out-Null
 try {
   $keyArguments = @("-t", "ed25519", "-C", "smartcart-github-deploy", "-f", $keyPath)
-  Write-Host "When ssh-keygen asks for a passphrase, press Enter twice for an empty passphrase used by GitHub Actions."
+  Write-Host "When ssh-keygen asks for a passphrase, press Enter twice for a passphrase-free local deployment key."
   & ssh-keygen @keyArguments
   if ($LASTEXITCODE -ne 0) { throw "Could not create the SSH key pair." }
 
@@ -72,7 +62,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "Could not upload the deployment public key." }
 
   Write-Host "Run the VM bootstrap. OpenSSH will ask for the VM password; sudo may prompt for it again."
-  $remoteCommand = "sudo bash '$remoteBootstrap' '$domain' '$certificateEmail' '$adminUser' '$remotePublicKey'"
+  $remoteCommand = "sudo bash '$remoteBootstrap' '$adminUser' '$remotePublicKey'"
   & ssh -t $target $remoteCommand
   if ($LASTEXITCODE -ne 0) {
     throw "VM setup did not complete. Review the VM output; do not push until bootstrap succeeds."
@@ -81,20 +71,10 @@ try {
   Write-Host ""
   Write-Host "VM setup completed. The deployment private key is stored outside the project:"
   Write-Host "  $keyPath"
-  Write-Host "Add the complete contents of this private-key file as the GitHub Actions secret AZURE_VM_SSH_KEY."
-  Write-Host "Never commit the private key or put it in .env."
+  Write-Host "For deployment, run .\deploy-existing-azure-vm.ps1 after pushing to GitHub."
+  Write-Host "The VM uses HTTP on port 3000. Do not enter real passwords or sensitive customer data."
   Write-Host ""
-  Write-Host "Add these GitHub Actions repository variables:"
-  Write-Host "  AZURE_VM_HOST = $vmHost"
-  Write-Host "  AZURE_VM_USER = smartcart-deploy"
-  Write-Host ""
-  Write-Host "Add GitHub Actions secret AZURE_VM_KNOWN_HOSTS using a verified SSH host key."
-  Write-Host "On the VM, get the host fingerprint with: sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub"
-  Write-Host "Get the matching known_hosts line with: ssh-keyscan -H $vmHost"
-  Write-Host "Verify the fingerprint matches before saving the known_hosts line as a GitHub secret."
-  Write-Host ""
-  Write-Host "The VM Network Security Group must allow SSH from GitHub Actions runners."
-  Write-Host "After configuring the GitHub variables and secrets, push to main to deploy."
+  Write-Host "The Azure Network Security Group must allow TCP 22 only from your IP and TCP 3000 for browser access."
 }
 finally {
   if (Test-Path -LiteralPath $tempDirectory) {

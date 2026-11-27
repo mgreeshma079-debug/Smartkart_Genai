@@ -22,39 +22,32 @@ On first run, SmartCart creates `data\smartcart.sqlite` and applies its SQL migr
 
 ## Deploy to an existing Azure VM
 
-The existing-VM setup is intended for an Ubuntu 22.04/24.04 VM with a public IP, an SSH login, and a DNS hostname pointing to that IP. The setup installs Node.js 22, Ollama with Llama 3.2, Nginx, and HTTPS; creates a restricted deployment command; and leaves SQLite data at `/var/lib/smartcart/smartcart.sqlite`. Image generation continues to use AI Horde over the internet.
+The setup installs Node.js 22 and Ollama with Llama 3.2 and leaves SQLite data at `/var/lib/smartcart/smartcart.sqlite`. Image generation continues to use AI Horde over the internet.
 
-1. Make sure the Azure Network Security Group permits inbound TCP 80/443 and SSH (TCP 22) from trusted networks. GitHub Actions must also be able to reach SSH; hosted-runner IP ranges can change, so consider a self-hosted runner or another restricted deployment network rather than leaving SSH open to everyone.
-2. Ensure the DNS hostname for the VM resolves publicly to its IP. Let's Encrypt requires this and inbound HTTP/HTTPS to be reachable.
-3. From PowerShell in the project folder, run:
+1. In Azure portal, open **Virtual machines > your VM > Networking > Network settings > Create port rule > Inbound port rule**. Add:
+   - TCP `3000`, source `Any` (or your IP for private testing), destination `Any`, action `Allow`. This allows browser access to the demo.
+   - TCP `22`, source **My IP** (or your public IP `/32`), destination `Any`, action `Allow`. This is for setup/deployment from your PC. Do **not** open SSH to `Any`.
+2. From PowerShell in the project folder, run:
 
    ```powershell
    .\setup-existing-azure-vm.ps1
    ```
 
-4. Enter the VM hostname/IP, Ubuntu administrator SSH username, public DNS hostname, and certificate email. OpenSSH prompts for the VM password during first-time setup; the script does not read or save that password. `sudo` may prompt for it again. When `ssh-keygen` prompts for a passphrase, press Enter twice to leave it empty so GitHub Actions can use the dedicated Ed25519 key. The key stays under your user `.ssh` directory, outside the project. A key-only `smartcart-deploy` account is created for GitHub Actions so its key does not use your administrator account.
+3. Enter the VM hostname/IP and Ubuntu administrator SSH username. OpenSSH prompts for the VM password during first-time setup; it is not saved. `sudo` may prompt for it again. When `ssh-keygen` prompts for a passphrase, press Enter twice. The generated key stays outside the project. A separate `smartcart-deploy` account is created for deployment.
 
-### Deploy automatically after pushing to GitHub
+4. After pushing code to GitHub, deploy from your PC:
 
-The workflow at `.github/workflows/deploy-azure-vm.yml` deploys on every push to `main` and can also be started from the GitHub Actions tab. First run `setup-existing-azure-vm.ps1` to configure the existing VM, then add the GitHub variables/secrets below.
+   ```powershell
+   .\deploy-existing-azure-vm.ps1
+   ```
 
-Do **not** put Azure credentials, VM passwords, or SSH private keys in `.env`, source code, or a commit. `.env` is ignored by Git and is not used by this workflow. Configure the following under the repository's **Settings > Secrets and variables > Actions**:
+   Enter the VM address when prompted. The script packages the current files, uploads over SSH, restarts the service, and verifies `/api/catalog`. GitHub Actions validates JavaScript syntax; deployment is run manually from your PC to avoid opening SSH to GitHub's changing runner IP ranges.
 
-Repository variables:
+The app listens directly on port 3000. Browse to `http://<VM-public-IP>:3000`. `.env`, VM passwords, and SSH private keys are never committed. The generated private key stays in `%USERPROFILE%\.ssh`.
 
-- `AZURE_VM_HOST`: VM hostname used for SSH, without `https://`.
-- `AZURE_VM_USER`: `smartcart-deploy` (the restricted deployment account).
+**Demo warning:** direct port 3000 uses plain HTTP, not HTTPS. Do not enter real passwords, payment information, or other sensitive customer data. For production, put the app behind HTTPS with a domain and TLS certificate.
 
-Repository secrets:
-
-- `AZURE_VM_SSH_KEY`: the entire private-key file created at `%USERPROFILE%\.ssh\smartcart_github_deploy` (or the alternate filename selected). Never commit it, put it in `.env`, or share it in chat.
-- `AZURE_VM_KNOWN_HOSTS`: the verified `known_hosts` line for the VM hostname. Get the host fingerprint through the Azure portal/VM console (`sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), compare it to `ssh-keyscan -H <vm-host>`, and only then save the matching line.
-
-The bootstrap prompts for the existing VM administrator password through OpenSSH and never saves it. It installs the public half of the deployment key on the key-only `smartcart-deploy` account; GitHub Actions uses only the private half stored as a repository secret. That account can run only the root-owned, restricted deploy command via `sudo`. The workflow uses no Azure client secret. Protect the repository and restrict who can push to `main` or edit workflows.
-
-The workflow packages the app, deploys it over SSH, restarts the systemd service, checks `/api/catalog`, and rolls back to the previous app files if the health check fails. The SQLite database remains at `/var/lib/smartcart/smartcart.sqlite`; application deployments do not overwrite it. VM creation and first-time bootstrap are separate manual steps.
-
-Azure VMs and attached disks incur charges; check Azure pricing. If you stop the VM, use the Azure portal or `az vm deallocate` for that specific VM. Keep backups of `/var/lib/smartcart/smartcart.sqlite`.
+Azure VMs and attached disks incur charges; check Azure pricing. Stop the VM from the Azure portal when not in use. Keep backups of `/var/lib/smartcart/smartcart.sqlite`.
 
 This remains a single-VM educational prototype, not independently deployed microservices. SQLite is local to this VM; the payment provider is simulated, and order events are in memory rather than in a durable queue.
 
